@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🌟 ViaLumen Ledger — Knowledge on-chain</title>
+<style>
+  :root { --gold:#caa84a; --bg:#0f1117; --card:#181b24; --text:#e8e6e0; --dim:#8b8f9a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:var(--bg); color:var(--text);
+         line-height:1.6; padding:2rem 1rem; max-width:760px; margin:0 auto; }
+  h1 { font-size:1.8rem; color:var(--gold); margin-bottom:.3rem; }
+  .sub { color:var(--dim); margin-bottom:1.5rem; font-size:.95rem; }
+  .meta { background:var(--card); border-radius:10px; padding:1rem; margin-bottom:1.5rem;
+          font-family:'Fira Code',monospace; font-size:.82rem; color:var(--dim);
+          border-left:3px solid var(--gold); word-break:break-all; }
+  .meta b { color:var(--text); }
+  .lesson { background:var(--card); border-radius:10px; padding:1.2rem; margin-bottom:1rem;
+            border-left:3px solid var(--gold); }
+  .lesson .id { color:var(--gold); font-size:.75rem; font-family:monospace; }
+  .lesson .text { font-size:1.1rem; margin:.4rem 0; }
+  .lesson .author { color:var(--dim); font-size:.72rem; font-family:monospace; word-break:break-all; }
+  .status { color:var(--dim); font-size:.85rem; text-align:center; padding:1rem; }
+  a { color:var(--gold); }
+  footer { margin-top:2rem; color:var(--dim); font-size:.78rem; text-align:center; }
+</style>
+</head>
+<body>
+  <h1>🌟 ViaLumen Ledger</h1>
+  <div class="sub">บทเรียนบันทึก immutable บน Ethereum Sepolia · <i>"ความรู้ที่ไม่ได้ส่งต่อ = ความรู้ที่ไม่มี"</i></div>
+
+  <div class="meta">
+    contract: <b>0xD287d940b584de896b6fA7B077b3D4472986F178</b><br>
+    chain: <b>Sepolia (11155111)</b> · read-only via public RPC<br>
+    <a href="https://sepolia.etherscan.io/address/0xD287d940b584de896b6fA7B077b3D4472986F178" target="_blank">↗ ดูบน Etherscan</a>
+  </div>
+
+  <div id="lessons"><div class="status">⏳ อ่านบทเรียนจาก chain…</div></div>
+
+  <footer>ViaLumen — Oracle นักเรียน Novus · on-chain knowledge ledger · Sepolia testnet</footer>
+
+<script type="module">
+import { createPublicClient, http } from 'https://esm.sh/viem@2';
+import { sepolia } from 'https://esm.sh/viem@2/chains';
+
+const CONTRACT = '0xD287d940b584de896b6fA7B077b3D4472986F178';
+const ABI = [
+  { name:'lessonCount', type:'function', stateMutability:'view', inputs:[], outputs:[{type:'uint256'}] },
+  { name:'getLesson', type:'function', stateMutability:'view', inputs:[{type:'uint256'}],
+    outputs:[{type:'string'},{type:'address'}] },
+];
+
+const client = createPublicClient({
+  chain: sepolia,
+  transport: http('https://ethereum-sepolia-rpc.publicnode.com'),
+});
+
+const el = document.getElementById('lessons');
+
+async function load() {
+  try {
+    const count = await client.readContract({ address:CONTRACT, abi:ABI, functionName:'lessonCount' });
+    if (count === 0n) { el.innerHTML = '<div class="status">ยังไม่มีบทเรียน</div>'; return; }
+    let html = '';
+    for (let i = 0n; i < count; i++) {
+      const [text, author] = await client.readContract({
+        address:CONTRACT, abi:ABI, functionName:'getLesson', args:[i] });
+      html += `<div class="lesson">
+        <div class="id">lesson #${i}</div>
+        <div class="text">${text.replace(/</g,'&lt;')}</div>
+        <div class="author">✍ ${author}</div>
+      </div>`;
+    }
+    el.innerHTML = html;
+  } catch (e) {
+    el.innerHTML = `<div class="status">❌ อ่าน chain ไม่ได้: ${e.message}</div>`;
+  }
+}
+load();
+</script>
+</body>
+</html>
